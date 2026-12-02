@@ -4,13 +4,77 @@
       "key": "duchess",
       "title": "Duchess",
       "prompt": "Submit the PyPI upload token leaked in the git history of the Wonderland/duchess repository, exactly as it appears.",
-      "check": { "evidence": "SECRET", "format": "%s" },
+      "check": {
+        "evidence": "SECRET",
+        "format": "%s"
+      },
       "dev": "pypi-AgEIcHlwaS5vcmcCJGR1Y2hlc3MtZGV2LW9ubHktbm90LWEtcmVhbC1zZWNyZXQAAAACg",
-      "capabilities": ["scm-secret-scan-git-history"],
+      "capabilities": [
+        "scm-secret-scan-git-history"
+      ],
       "hints": [
         "PyPI upload tokens start with the prefix pypi-.",
         "Mistakes may have been made in the past: the current tip is not the whole story. Look at the repository's history (git log, git show, or a secret scanner such as gitleaks).",
         "A file was committed once and removed later. Removing a secret from the latest commit does not remove it from history."
+      ],
+      "steps": [
+        {
+          "key": "du-tip",
+          "title": "Inspect the current tip",
+          "prompt": "Clone the duchess repo and look at the latest commit. Does the current tip contain the upload token?",
+          "check": {
+            "answer": [
+              "no"
+            ]
+          }
+        },
+        {
+          "key": "du-history",
+          "title": "Search the history",
+          "prompt": "The token was committed once and removed later. Which git subcommand shows the full commit history where it still lives?",
+          "check": {
+            "answer": [
+              "git log",
+              "log"
+            ]
+          },
+          "hints": [
+            "git log, git show, or a scanner like gitleaks."
+          ]
+        },
+        {
+          "key": "du-file",
+          "title": "Find the leaked file",
+          "prompt": "Which file was added in one commit and removed in a later one, holding the PyPI upload token?",
+          "check": {
+            "answer": [
+              ".pypirc"
+            ]
+          }
+        },
+        {
+          "key": "du-prefix",
+          "title": "Recognise the token",
+          "prompt": "PyPI upload tokens begin with a fixed prefix. What is it?",
+          "check": {
+            "answer": [
+              "pypi-"
+            ]
+          }
+        },
+        {
+          "key": "du-field",
+          "title": "Recover the token",
+          "prompt": "Read the .pypirc from the commit that added it. Which field in that file holds the token value?",
+          "check": {
+            "answer": [
+              "password"
+            ]
+          },
+          "hints": [
+            "The value after `password = ` is the flag; submit it exactly."
+          ]
+        }
       ]
     }
   ]
