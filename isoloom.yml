@@ -59,12 +59,8 @@ checks:
 
 # Shown when the lab is up.
 message: |
-  You have read access to Wonderland's **duchess** repository, a small Python package.
-  Clone it and look past its current state — mistakes were made in the past:
+  You have read access to Wonderland's **duchess** repository:
 
   ```
   git clone {{ machines.git.ports.http.url }}duchess.git
   ```
-
-  The duchess guards her credentials carefully now, but a **PyPI upload token** was once committed
-  by accident and only removed later. Recover that token from the repository's git history.
