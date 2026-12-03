@@ -13,6 +13,8 @@ RUN apk add --no-cache nginx git curl \
 COPY repo-src/ /opt/duchess/repo-src/
 
 COPY nginx.conf /etc/nginx/nginx.conf
+# The landing page a browser gets at `/` (the server has no web interface of its own).
+COPY index.html /usr/share/duchess-www/index.html
 COPY solve.sh /usr/local/bin/duchess-solve
 RUN chmod 0755 /usr/local/bin/duchess-solve
 
