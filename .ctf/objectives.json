@@ -13,15 +13,15 @@
         "scm-secret-scan-git-history"
       ],
       "hints": [
-        "PyPI upload tokens start with the prefix pypi-.",
-        "Mistakes may have been made in the past: the current tip is not the whole story. Look at the repository's history (git log, git show, or a secret scanner such as gitleaks).",
-        "A file was committed once and removed later. Removing a secret from the latest commit does not remove it from history."
+        "The repository is public on Gitea: clone it. The current tip is not the whole story.",
+        "Run a secret scanner over the clone's history, for example gitleaks (`gitleaks detect -v`), or read it by hand with git log -p.",
+        "A .pypirc was committed once and removed two commits later. Removing a secret from the branch does not remove it from history: the token is its password value."
       ],
       "steps": [
         {
           "key": "du-tip",
           "title": "Inspect the current tip",
-          "prompt": "Clone the duchess repo and look at the latest commit. Does the current tip contain the upload token?",
+          "prompt": "Clone Wonderland/duchess from Gitea and look at the latest commit. Does the current tip contain the upload token?",
           "check": {
             "answer": [
               "no"
@@ -39,7 +39,7 @@
             ]
           },
           "hints": [
-            "git log, git show, or a scanner like gitleaks."
+            "git log, git show, or a scanner like gitleaks (upstream's solution runs `gitleaks detect -v`)."
           ]
         },
         {

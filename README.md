@@ -1,24 +1,27 @@
 # Duchess: a leaked PyPI token (CyberCTF lab)
 
-A bespoke, self-contained reproduction of the **Duchess** challenge from
+A faithful split of the **Duchess** challenge from
 [CI/CD Goat](https://github.com/cider-security-research/cicd-goat) — OWASP **CICD-SEC-6,
-Insufficient Credential Hygiene**. Wonderland's `duchess` repository is a small Python package.
-A PyPI upload token was once committed to it by accident and later removed, but the removal only
-touched the current branch: the token still sits in a past commit, where anyone with read access
-can recover it.
+Insufficient Credential Hygiene**. Wonderland's Gitea hosts the public `Wonderland/duchess`
+repository. A PyPI upload token was once committed to it by accident and later removed, but the
+removal only touched the branch: the token still sits in a past commit, where anyone with read
+access can recover it.
+
+The lab runs upstream's Gitea setup and repository, so upstream's
+[`solutions/duchess.md`](https://github.com/cider-security-research/cicd-goat/blob/main/solutions/duchess.md)
+works step for step. [`UPSTREAM.md`](UPSTREAM.md) lists what is vendored and every deviation.
 
 **Private lab content — do not copy into any public repository.**
 
 ## Infrastructure
 
-One machine, a lightweight git server:
+One machine:
 
 | Machine | What |
 |---|---|
-| `git` | nginx serving the bare `duchess.git` repository over HTTP (the git "dumb" protocol — enough to `git clone` and browse history). `git` + `curl` are present for the in-machine solver check. |
+| `gitea` | upstream's Gitea build (`build/gitea`, on the current Gitea release), provisioned at start with the `Wonderland` organisation, the public `duchess` repository and its full history, and the player's account `thealice` / `thealice` |
 
-No Gitea, Jenkins or GitLab — only what the vulnerability needs. The git service listens on
-container port 3000; the host port is assigned dynamically by the runner (see below).
+Gitea listens on container port 3000; the host port is assigned dynamically by the runner.
 
 ## Objective
 
@@ -28,28 +31,26 @@ One per-player objective (`.ctf/objectives.json`), graded by CyberBackend:
 |---|---|---|
 | `duchess` | `SECRET` (`%s`) | the leaked PyPI upload token, recovered from the repository's git history |
 
-Intended path: clone the repo → notice `.pypirc` is gone from the tip but was committed earlier →
-read the token from that historical commit (`git log -p`, `git show <commit>:.pypirc`, or a secret
-scanner such as `gitleaks`). The token is the flag.
+Intended path (upstream's): clone the repository → run a secret scanner over its history
+(`gitleaks detect -v`) or read it by hand (`git log -p -- .pypirc`) → take the token from the
+historical `.pypirc`. The token is the flag.
 
 ## Per-player flag
 
 The token is issued per player by CyberCTF and handed to the lab by the launcher as a **file**
 (`isoloom.yml` `inputs: [CTF_FLAG_DUCHESS]`, delivered via `files: [{ input: CTF_FLAG_DUCHESS }]`),
-never an environment variable, so it never appears in `docker inspect`, an image layer or a
-generated file. The git machine's `setup` step (`build/git/seed-history.sh`) reads the file once
-and builds the repository's history with the token leaked in a past commit and removed at the tip.
+never an environment variable. Before upstream's provisioner pushes the repository,
+`build/gitea/flag.sh` replaces upstream's token with the player's in the commits that carry
+`.pypirc`.
 
-An **offline start** (local, CI) leaves the input empty, and the lab seeds its development
-placeholder (`.ctf/objectives.json` `dev`) instead, so it still comes up and is solvable without a
-launcher.
+An **offline start** (local, CI) mounts no flag: the lab's inert development placeholder
+(`.ctf/objectives.json` `dev`) is written into the history the same way.
 
 ## Dynamic port
 
-The git service declares `ports: { http: { port: 3000, protocol: http, publish: true } }`.
-`publish: true` asks the runner for a **free host port it picks at `up` time** — there is no fixed
-host port anywhere in the spec, message, configs or checks. The `message` reads the real URL back
-through `{{ machines.git.ports.http.url }}`.
+`ports: { web: { port: 3000, protocol: http, publish: true } }` asks the runner for a **free host
+port it picks at `up` time**. The `message` reads the real URL back through
+`{{ machines.gitea.ports.web.url }}`.
 
 ## Run it
 
@@ -64,21 +65,21 @@ isothrum check . --target docker
 isothrum down . --target docker
 ```
 
-Solve it the way the check does (clone and scan history):
+Solve it as upstream does:
 
 ```bash
-git clone <the URL the message prints>duchess.git
-cd duchess && git log -p -- .pypirc    # the token is the password in the historical .pypirc
+git clone <the Gitea URL from the lab page>Wonderland/duchess.git
+cd duchess && gitleaks detect -v       # or: git log -p -- .pypirc
 ```
 
 ## Layout
 
-- `build/git/Dockerfile` — alpine + nginx + git + curl
-- `build/git/nginx.conf` — serves the bare repo over HTTP (dumb protocol)
-- `build/git/index.html` — the landing page served at `/`, so a browser opening the lab's link gets the clone instructions instead of a 404 (the server has no web interface)
-- `build/git/seed-history.sh` — the `setup` step: builds the repo history, leaking the per-player token into a past commit
-- `build/git/solve.sh` — the solver / self-check (`/usr/local/bin/duchess-solve`): clones over HTTP, proves the token is recoverable from history and gone from the tip, never prints it
-- `build/git/repo-src/` — the original `duchess` Python package committed across the history
-- `.ctf/` — `metadata.json` and `objectives.json` (the catalogue registration)
-- `UPSTREAM.md` — attribution for the reproduced challenge
+- `build/gitea/` — upstream's `gitea/` directory (Dockerfile, `app.ini`, `run.sh`, the `giteacasc`
+  provisioner, `gitea.yaml` cut down to the Duchess slice)
+- `build/gitea/repositories/duchess/` — the repository upstream serves (a copy of PyJWT), with its
+  history in `not.git`
+- `build/gitea/flag.sh` — writes the per-player token into the history before the push
+- `build/gitea/duchess-solve.sh` — the self-check, upstream's `tests/test_duchess.py`
+- `.ctf/` — `metadata.json`, `objectives.json`, `brief.md` (the catalogue registration)
+- `UPSTREAM.md` — what is vendored from upstream and every deviation
 - `.isoloom/` — generated by `isoloom generate` (git-ignored; don't edit)

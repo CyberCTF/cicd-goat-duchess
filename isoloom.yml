@@ -1,11 +1,13 @@
 # yaml-language-server: $schema=https://www.isoloom.com/schema/v1.json
-# Duchess (CI/CD Goat, CICD-SEC-6 Insufficient Credential Hygiene): a PyPI upload token is left
-# behind in the git history of the Wonderland/duchess repository. The current tip no longer holds
-# it, but a past commit does — anyone with read access can recover it. The player clones the repo,
-# browses its history and reads the leaked token. That token is the flag.
+# Duchess (CI/CD Goat, CICD-SEC-6 Insufficient Credential Hygiene): a faithful split of upstream's
+# challenge. Wonderland's Gitea hosts the public Wonderland/duchess repository (a copy of PyJWT). A
+# PyPI upload token was committed to its `.pypirc` and removed two commits later, but only from the
+# branch: it is still in the history, readable by anyone. The player clones the repository, scans
+# its history (upstream's solution uses gitleaks) and reads the token. That token is the flag.
 #
-# ONE machine: a lightweight git server (nginx serving a bare repo over HTTP, the "dumb" protocol
-# — enough to clone and browse history). No Gitea, no Jenkins, no GitLab. See https://www.isoloom.com.
+# ONE machine: upstream's Gitea setup (build/gitea, vendored from CI/CD Goat 1.2.7, on the current
+# Gitea release), provisioned with only the Duchess slice. Upstream's solutions/duchess.md works step for step; UPSTREAM.md
+# lists every deviation. See https://www.isoloom.com.
 version: 1
 name: cicd-goat-duchess
 
@@ -14,57 +16,59 @@ networks:
 
 # The per-player flag, issued by CyberCTF and handed to the lab by the launcher as a file (never an
 # environment value, so it never shows in `docker inspect`). Optional: an offline start (local, CI)
-# leaves it empty and the lab seeds its development placeholder instead, so the lab still comes up
-# and is solvable without a launcher.
+# leaves it empty and the lab writes its inert development placeholder instead, so it still comes
+# up and is solvable without a launcher.
 #   CTF_FLAG_DUCHESS  objective `duchess`  (SECRET: the leaked PyPI upload token)
 inputs:
   CTF_FLAG_DUCHESS:
-    description: the leaked PyPI upload token (the Duchess flag), seeded into the repo's git history
+    description: the leaked PyPI upload token (the Duchess flag), written into the repository's git history
 
 machines:
-  git:
+  # Wonderland's git host, named `gitea` as upstream names it. Upstream's entrypoint (run.sh) starts
+  # Gitea, creates the admin, then provisions the organisation and pushes the duchess repository
+  # with its history. No volume, as upstream: every start provisions from the image.
+  gitea:
     # Container-only lab: its sole recipe is a Dockerfile, so `os` is not required.
     app:
-      build: build/git
+      build: build/gitea
     networks: { lab: 10 }
-    resources: { cpus: 1, memory_mb: 512 }
-    # The served bare repo lives on a named volume, shared with the setup job below so the history
-    # it builds is what nginx serves.
-    volumes: { repo: /srv/git }
-    # The git HTTP service. No `publish` number: `publish: true` asks the runner for a free host
-    # port it picks at `up` time (dynamic), so two labs never collide. The message reads the real
-    # URL back through `{{ ... .url }}`; nothing hard-codes a host port.
+    resources: { cpus: 1, memory_mb: 1024 }
+    # As in upstream's docker-compose.yaml.
+    environment:
+      USER_UID: "1000"
+      USER_GID: "1000"
+    # Gitea's web port, 3000 as upstream. No `publish` number: `publish: true` asks the runner for
+    # a free host port it picks at `up` time (dynamic), so two labs never collide. The message
+    # reads the real URL back through `{{ ... .url }}`; nothing hard-codes a host port.
     ports:
-      http: { port: 3000, protocol: http, publish: true }
-    # The per-player flag lands as a root-only file; only the seed script reads it.
+      web: { port: 3000, protocol: http, publish: true }
+    # The per-player flag lands as a root-only file; run.sh's flag step reads it before the push.
     files:
       - { path: /run/lab/duchess, input: CTF_FLAG_DUCHESS }
-    # Once the git service answers: build the duchess repository's history into the served volume,
-    # with this player's token leaked in a past commit and removed at the tip. Reads the file above;
-    # nothing on the command line or in the environment. Runs in the machine's image, so it reads the
-    # repository's source files from the image and writes the bare repo onto the shared volume.
-    setup: [build/git/seed-history.sh]
 
-# From the player's side, on every target: a reachability check derived from the spec (the git HTTP
-# service answers and advertises refs), and the intended path as a solver that runs inside the git
-# machine — it clones the repo over HTTP and proves the token is recoverable from history (and gone
-# from the tip), but never prints it.
+# From the player's side, on every target: Gitea answers in a browser, the repository is there, and
+# the intended path as a solver that runs inside the gitea machine. The solver is upstream's
+# tests/test_duchess.py: it clones Wonderland/duchess over HTTP and proves the token is in the
+# `.pypirc` of a past commit (and gone from the tip), without ever printing it. The repository is
+# pushed a few seconds after Gitea first answers, hence the waits.
 checks:
-  - name: the duchess git repository advertises its refs over HTTP
-    http: http://git:3000/duchess.git/info/refs
-    wait: 1m
-  # The URL a player opens in a browser: the server root must answer with its landing page, not a
-  # bare 404 (a dumb-HTTP git server has no web interface of its own).
-  - name: the git server answers a browser at its root
-    http: http://git:3000/
+  - name: Gitea answers a browser at its root
+    http: http://gitea:3000/
+    wait: 3m
+  - name: the Wonderland/duchess repository is published on Gitea
+    http: http://gitea:3000/Wonderland/duchess
+    wait: 3m
   - name: the leaked PyPI token is recoverable from the repository history
-    from: git
-    exec: sh /usr/local/bin/duchess-solve
+    from: gitea
+    exec: bash /setup/duchess-solve.sh
+    wait: 3m
 
 # Shown when the lab is up.
 message: |
-  You have read access to Wonderland's **duchess** repository:
+  Wonderland's **duchess** repository is public on Gitea:
+
+  - Gitea: {{ machines.gitea.ports.web.url }}Wonderland/duchess
 
   ```
-  git clone {{ machines.git.ports.http.url }}duchess.git
+  git clone {{ machines.gitea.ports.web.url }}Wonderland/duchess.git
   ```

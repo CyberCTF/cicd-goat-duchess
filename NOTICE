@@ -9,3 +9,7 @@ environment created by Cider Security (now part of Palo Alto Networks).
 
 The upstream repository has no NOTICE file of its own. See UPSTREAM.md for what this lab takes
 from CI/CD Goat and what it changes.
+
+build/gitea/ is upstream's gitea/ directory. build/gitea/repositories/duchess/ is the repository
+upstream serves for this challenge, a copy of PyJWT (https://github.com/jpadilla/pyjwt), Copyright
+(c) 2015 José Padilla, under the MIT licence (build/gitea/repositories/duchess/LICENSE).
