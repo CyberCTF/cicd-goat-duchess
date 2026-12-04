@@ -53,6 +53,10 @@ checks:
   - name: the duchess git repository advertises its refs over HTTP
     http: http://git:3000/duchess.git/info/refs
     wait: 1m
+  # The URL a player opens in a browser: the server root must answer with its landing page, not a
+  # bare 404 (a dumb-HTTP git server has no web interface of its own).
+  - name: the git server answers a browser at its root
+    http: http://git:3000/
   - name: the leaked PyPI token is recoverable from the repository history
     from: git
     exec: sh /usr/local/bin/duchess-solve

@@ -75,6 +75,7 @@ cd duchess && git log -p -- .pypirc    # the token is the password in the histor
 
 - `build/git/Dockerfile` — alpine + nginx + git + curl
 - `build/git/nginx.conf` — serves the bare repo over HTTP (dumb protocol)
+- `build/git/index.html` — the landing page served at `/`, so a browser opening the lab's link gets the clone instructions instead of a 404 (the server has no web interface)
 - `build/git/seed-history.sh` — the `setup` step: builds the repo history, leaking the per-player token into a past commit
 - `build/git/solve.sh` — the solver / self-check (`/usr/local/bin/duchess-solve`): clones over HTTP, proves the token is recoverable from history and gone from the tip, never prints it
 - `build/git/repo-src/` — the original `duchess` Python package committed across the history
