@@ -1,0 +1,13 @@
+# Upstream CI/CD Goat 1.2.7 `gitea/gitea.yaml`, cut down to the Duchess slice: the player's account
+# (`thealice`) and the Wonderland organisation with its public `duchess` repository. The users,
+# repositories, teams and webhooks of the other challenges are left out; nothing is renamed.
+users:
+    thealice:
+        email: alice@wonderland.com
+        password: thealice
+orgs:
+    Wonderland:
+        repos:
+            duchess:
+                private: false
+                code: repositories/duchess

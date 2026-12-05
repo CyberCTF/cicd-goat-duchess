@@ -2,7 +2,7 @@
   "project_name": "cyberlabs-cicd-goat-duchess",
   "slug": "cicd-goat-duchess",
   "title": "Duchess: a leaked PyPI token",
-  "description": "Wonderland's duchess repository, a small Python package, once had its PyPI upload token committed by accident: it was removed from the current branch but not from the git history. With read access to the repository, recover the token (OWASP CICD-SEC-6, Insufficient Credential Hygiene).",
+  "description": "Wonderland's duchess repository, public on Gitea, once had its PyPI upload token committed by accident: it was removed from the current branch but not from the git history. Clone the repository, scan its history and recover the token (OWASP CICD-SEC-6, Insufficient Credential Hygiene).",
   "category": "cicd",
   "difficulty": 1,
   "evidence_kind": "SECRET",
