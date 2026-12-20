@@ -5,6 +5,7 @@
   "description": "Wonderland's duchess repository, public on Gitea, once had its PyPI upload token committed by accident: it was removed from the current branch but not from the git history. Clone the repository, scan its history and recover the token (OWASP CICD-SEC-6, Insufficient Credential Hygiene).",
   "category": "cicd",
   "difficulty": 1,
+  "launch_minutes": 2,
   "evidence_kind": "SECRET",
   "capabilities": [
     "scm-secret-scan-git-history"
